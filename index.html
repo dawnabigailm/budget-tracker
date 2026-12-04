@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monthly Budget Tracker</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f9;--card:#fff;--tx:#1a1d23;--mu:#667085;--bd:#e4e7ec;--ac:#2563eb;--red:#dc2626;--redbg:#fee2e2;--amb:#b45309;--ambbg:#fef3c7;--grn:#15803d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1a1d23;--tx:#eef0f3;--mu:#9aa3b2;--bd:#2c313a;--ac:#60a5fa;--red:#f87171;--redbg:#3b1717;--amb:#fbbf24;--ambbg:#3a2c0a;--grn:#4ade80}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1a1d23;--tx:#eef0f3;--mu:#9aa3b2;--bd:#2c313a;--ac:#60a5fa;--red:#f87171;--redbg:#3b1717;--amb:#fbbf24;--ambbg:#3a2c0a;--grn:#4ade80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid>*{min-width:0}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{border:1px solid var(--bd);border-radius:10px;padding:10px}.stat small{color:var(--mu);display:block}.stat b{font-size:18px}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;min-width:0}
+button{cursor:pointer;background:var(--ac);color:#fff;border:0}button.g{background:transparent;color:var(--mu);border:1px solid var(--bd)}button.x{background:transparent;color:var(--red);padding:2px 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.row>*{flex:1 1 120px}
+.warn{background:var(--redbg);color:var(--red);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-weight:600}
+.note{background:var(--ambbg);color:var(--amb);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.ok{color:var(--grn)}.mu{color:var(--mu)}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%}
+.cat{padding:8px 0;border-bottom:1px solid var(--bd)}.cat:last-child{border:0}
+.cat .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pct{width:64px;flex:0 0 64px}
+.scroll{overflow-x:auto}.lnk{cursor:pointer;color:var(--ac);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:500}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+ul{margin:0;padding-left:18px}li{margin-bottom:6px}
+</style></head><body><main>
+<div class="top"><h1>💰 Monthly Budget Tracker</h1>
+<div class="row" style="margin:0"><a id="fb" target="_blank" rel="noopener" style="display:none;background:var(--ac);color:#fff;border-radius:8px;padding:7px 9px;text-decoration:none;text-align:center">💬 Send feedback</a><input type="month" id="ym" onchange="render()"></div></div>
+<div class="card" id="welcome"><b>👋 Welcome!</b> This is a <b>beta version</b>, shared only with people I trust. Your feedback is very much appreciated. Your budget stays on your own device, so please use the Backup button at the bottom once in a while.<div class="row" style="margin:8px 0 0"><button class="g" style="flex:0 0 auto" onclick="hideW()">Got it</button></div></div>
+<div id="alerts"></div>
+<div class="card"><h2>This month at a glance</h2><div class="stats" id="stats"></div></div>
+
+<div class="grid">
+<div class="card"><h2>1. Income received</h2>
+<div class="row"><input type="date" id="idate"><select id="isrc"><option>Husband (weekly)</option><option>Husband (daily allowance)</option><option>Me (15th)</option><option>Me (30th)</option><option>Other</option></select><input type="number" id="iamt" placeholder="Amount ₱" min="0" step="0.01"><button onclick="addInc()">Add</button></div>
+<div class="scroll" id="incList"></div></div>
+<div class="card"><h2>2. Budget split</h2><p class="mu" style="margin:0 0 8px">Edit the percentages any time (they should total 100%).</p><div id="pcts"></div></div>
+</div>
+
+<div class="grid">
+<div class="card"><h2>Spending breakdown</h2><div class="row"><select id="pieMode" onchange="render()"><option value="spent">Actual spending</option><option value="plan">Planned budget</option></select></div><div id="pie"></div></div>
+<div class="card"><h2>Budget vs. spent</h2><div id="cats"></div></div>
+</div>
+
+<div class="card"><h2>Where most of your income goes</h2><div id="big"></div></div>
+
+<div class="card"><h2>3. Savings funds (running totals)</h2><p class="mu" style="margin:0 0 8px">Tap “Set aside” when you actually move this month’s share into the fund. The total keeps growing across months; spending from a fund reduces it.</p><div class="stats" id="funds"></div>
+<details style="margin-top:14px"><summary class="lnk">⚙️ Customize your funds (tap to show or hide)</summary><div style="height:8px"></div><p class="mu" style="margin:0 0 8px">Rename, add or remove savings funds to fit your own goals (for example Travel, Education or Home). Removing a fund also deletes its entries. All percentages should total 100%.</p><div id="fmgr"></div><div class="row" style="margin-top:8px"><input id="fname" placeholder="New fund name"><input id="fpct" type="number" min="0" max="100" placeholder="% of income" style="flex:0 1 110px"><button onclick="addFund()">Add fund</button></div></details></div>
+
+<div class="card"><h2>Fund history by month</h2><div class="row"><select id="hf" onchange="render()"><option value="medical">Medical fund</option><option value="emergency">Emergency fund</option><option value="fun">Fun</option><option value="debt">Debt repayment</option></select></div><div class="scroll" id="hist"></div></div>
+
+<div class="card"><h2>4. Log an expense</h2>
+<div class="row"><input type="date" id="edate"><select id="ecat"></select><input id="edesc" placeholder="What was it for?"><input type="number" id="eamt" placeholder="Amount ₱" min="0" step="0.01"><button onclick="addExp()">Add</button></div>
+<div class="scroll" id="expList"></div></div>
+
+<div class="card"><h2>5. Debt repayment planner</h2>
+<div class="row"><input id="dname" placeholder="Creditor / debt name"><input type="number" id="dtotal" placeholder="Total owed ₱" min="0" step="0.01"><input type="number" id="dpaid" placeholder="Already paid ₱ (optional)" min="0" step="0.01"><input type="date" id="ddue" title="Due date"><button onclick="addDebt()">Add debt</button></div>
+<div class="row"><label class="mu" style="flex:2 1 240px">Monthly amount for debt (leave blank to use this month’s debt fund)<br><input type="number" id="dmonthly" min="0" step="0.01" onchange="setDM()" style="width:100%"></label></div>
+<div id="debtSum"></div><div class="scroll" id="debts"></div>
+<p class="mu" style="margin-bottom:0">Payoff dates are computed without interest, paying debts in order of due date.</p></div>
+
+<div class="grid">
+<div class="card"><h2>Recommendations</h2><ul id="recs"></ul></div>
+<div class="card"><h2>Next paycheck guide</h2><div class="row"><input type="number" id="calc" placeholder="Amount received ₱" min="0" oninput="guide()"></div><div id="guide" class="scroll"></div></div>
+</div>
+<div class="card"><details><summary class="lnk">💾 Backup &amp; restore (tap to show or hide)</summary><div style="height:8px"></div><p class="mu" style="margin:0 0 8px">Your data is saved on this device only. Tap Backup, copy the code in the box, and keep it somewhere safe (a note, or a message to yourself). To restore, paste the code into the box and tap Restore.</p><div class="row"><button onclick="backup()">Backup</button><button class="g" onclick="restore()">Restore (replaces current data)</button></div><textarea id="bk" rows="4" style="width:100%;font:12px monospace;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px" placeholder="Backup code appears here"></textarea><div id="bkmsg" class="mu" style="margin-top:6px"></div></details></div>
+<div class="card"><details><summary class="lnk">🔒 Privacy (tap to show or hide)</summary><div style="height:8px"></div><ul><li>Everything you enter stays on this device, in this browser. The tracker has no account and doesn’t send your entries anywhere.</li><li>A backup code contains all of your data, so keep it private and don’t post it in group chats.</li><li>Anyone who can open your phone or your saved file could see your budget. Lock your phone with a passcode.</li></ul><div class="row" style="margin:10px 0 0"><button id="wipe" class="g" style="color:var(--red);flex:0 0 auto" onclick="wipe()">Delete all my data</button></div><div id="wipemsg" class="mu" style="margin-top:6px"></div></details></div>
+<p class="mu" style="text-align:center">Beta version. Data is saved on this device only.</p>
+</main>
+<script>
+var DC=[{k:'needs',n:'Needs',f:0,c:'#3b82f6'},{k:'tithes',n:'Tithes',f:0,c:'#a855f7'},{k:'insurance',n:'Insurance',f:0,c:'#0ea5e9'},{k:'emergency',n:'Emergency fund',f:1,c:'#ef4444'},{k:'fun',n:'Fun',f:1,c:'#f59e0b'},{k:'medical',n:'Medical fund',f:1,c:'#10b981'},{k:'debt',n:'Debt repayment',f:1,c:'#64748b'}];
+var S={pct:{needs:60,tithes:10,insurance:5,emergency:5,fun:5,medical:5,debt:10},inc:[],exp:[],dep:[],open:{},debts:[],dm:''};
+try{var raw=localStorage.getItem('budget-tracker-v1');if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var C=(S.cats&&S.cats.length)?S.cats:JSON.parse(JSON.stringify(DC));
+function T(s){return String(s==null?'':s).replace(/[<>&"'`\\]/g,'').trim().slice(0,40)}
+function mig(){if(S.ver==2)return;S.ver=2;if(!C.some(function(c){return c.k=='insurance'}))C.splice(2,0,{k:'insurance',n:'Insurance',f:0,c:'#0ea5e9'});if(S.pct.insurance==null){if(S.pct.medical==10){S.pct.medical=5;S.pct.insurance=5}else S.pct.insurance=0}}
+mig();
+function save(){S.cats=C;try{localStorage.setItem('budget-tracker-v1',JSON.stringify(S));}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+var P=function(n){return '₱'+(Number(n)||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+var today=new Date(),iso=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+$('ym').value=iso(today).slice(0,7);$('idate').value=iso(today);$('edate').value=iso(today);$('dmonthly').value=S.dm;
+
+function ym(){return $('ym').value||iso(today).slice(0,7)}
+function income(){return S.inc.filter(function(x){return x.ym==ym()}).reduce(function(a,x){return a+x.amt},0)}
+function bud(k){return income()*(S.pct[k]||0)/100}
+function spent(k){return S.exp.filter(function(x){return x.ym==ym()&&x.cat==k}).reduce(function(a,x){return a+x.amt},0)}
+function dep(k,all){return S.dep.filter(function(x){return x.cat==k&&(all||x.ym==ym())}).reduce(function(a,x){return a+x.amt},0)}
+function bal(k){var s=S.exp.filter(function(x){return x.cat==k}).reduce(function(a,x){return a+x.amt},0);return (S.open[k]||0)+dep(k,1)-s}
+function addInc(){var a=parseFloat($('iamt').value);if(!(a>0))return;var d=$('idate').value||iso(today);S.inc.push({id:uid(),ym:d.slice(0,7),date:d,src:$('isrc').value,amt:a});$('iamt').value='';$('ym').value=d.slice(0,7);save();render()}
+function addExp(){var a=parseFloat($('eamt').value);if(!(a>0))return;var d=$('edate').value||iso(today);S.exp.push({id:uid(),ym:d.slice(0,7),date:d,cat:$('ecat').value,desc:$('edesc').value.trim(),amt:a});$('eamt').value='';$('edesc').value='';$('ym').value=d.slice(0,7);save();render()}
+function delInc(id){S.inc=S.inc.filter(function(x){return x.id!=id});save();render()}
+function delExp(id){var e=S.exp.find(function(x){return x.id==id});if(e&&e.debtId){var d=S.debts.find(function(x){return x.id==e.debtId});if(d)d.paid=Math.max(0,d.paid-e.amt)}S.exp=S.exp.filter(function(x){return x.id!=id});save();render()}
+function setPct(k,v){S.pct[k]=parseFloat(v)||0;save();render()}
+function setOpen(k,v){S.open[k]=parseFloat(v)||0;save();render()}
+function setAside(k){var need=bud(k)-dep(k);if(need>0){S.dep.push({id:uid(),ym:ym(),cat:k,amt:Math.round(need*100)/100});save();render()}}
+function setDM(){S.dm=$('dmonthly').value;save();render()}
+function addDebt(){var n=$('dname').value.trim(),t=parseFloat($('dtotal').value);if(!n||!(t>0))return;S.debts.push({id:uid(),name:n,total:t,paid:parseFloat($('dpaid').value)||0,due:$('ddue').value});['dname','dtotal','dpaid','ddue'].forEach(function(i){$(i).value=''});save();render()}
+function delDebt(id){S.debts=S.debts.filter(function(x){return x.id!=id});save();render()}
+function payDebt(id){var d=S.debts.find(function(x){return x.id==id});var v=parseFloat($('pay'+id).value);if(!d||!(v>0))return;v=Math.min(v,d.total-d.paid);if(v<=0)return;d.paid+=v;var dt=iso(today);S.exp.push({id:uid(),ym:dt.slice(0,7),date:dt,cat:'debt',desc:'Payment: '+d.name,amt:v,debtId:id});save();render()}
+function addMonths(d,n){var r=new Date(d.getFullYear(),d.getMonth()+n,d.getDate());return r}
+function fmtD(d){return d.toLocaleDateString('en-PH',{month:'long',year:'numeric'})}
+function pie(){var m=$('pieMode').value,data=C.map(function(c){return {n:c.n,c:c.c,v:m=='plan'?bud(c.k):spent(c.k)}}).filter(function(x){return x.v>0}),tot=data.reduce(function(a,x){return a+x.v},0);
+if(!tot)return '<p class="mu">Nothing to chart yet. Add income or expenses.</p>';
+var a=-Math.PI/2,s='<svg viewBox="0 0 200 200" style="max-width:220px;width:100%;display:block;margin:0 auto">';
+if(data.length==1)s+='<circle cx="100" cy="100" r="90" fill="'+data[0].c+'"/>';
+else data.forEach(function(x){var b=a+x.v/tot*2*Math.PI,l=b-a>Math.PI?1:0;s+='<path d="M100 100 L'+(100+90*Math.cos(a))+' '+(100+90*Math.sin(a))+' A90 90 0 '+l+' 1 '+(100+90*Math.cos(b))+' '+(100+90*Math.sin(b))+' Z" fill="'+x.c+'"/>';a=b});
+s+='<circle cx="100" cy="100" r="46" fill="var(--card)"/><text x="100" y="104" text-anchor="middle" font-size="11" fill="var(--tx)">'+(m=='plan'?'Planned':'Spent')+'</text></svg><div style="margin-top:10px">';
+data.forEach(function(x){s+='<div><span class="dot" style="background:'+x.c+'"></span>'+x.n+': '+P(x.v)+' ('+(x.v/tot*100).toFixed(0)+'%)</div>'});return s+'</div>'}
+function render(){fillSel();var I=income(),al='',tp=0,ts=0,rec=[];
+C.forEach(function(c){tp+=S.pct[c.k]||0;ts+=spent(c.k)});
+if(Math.abs(tp-100)>0.01)al+='<div class="note">Your percentages total '+tp+'%, not 100%. Adjust them in the budget split.</div>';
+$('stats').innerHTML=[['Income',P(I)],['Planned to spend',P(I*Math.min(tp,100)/100)],['Spent',P(ts)],['Unspent (income − spent)',P(I-ts)]].map(function(x){return '<div class="stat"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>'}).join('');
+$('pcts').innerHTML=C.map(function(c){return '<div class="row" style="align-items:center;flex-wrap:nowrap;margin-bottom:6px"><span style="flex:1 1 auto"><span class="dot" style="background:'+c.c+'"></span>'+c.n+'</span><span class="mu" style="flex:0 0 110px;text-align:right">'+P(bud(c.k))+'</span><input class="pct" type="number" value="'+S.pct[c.k]+'" min="0" max="100" onchange="setPct(\''+c.k+'\',this.value)"><span style="flex:0 0 auto">%</span></div>'}).join('');
+var ch='';
+C.forEach(function(c){var b=bud(c.k),s=spent(c.k),over=s>b+0.005&&(s>0),st='',col=c.c;
+if(over){var cov=c.f&&bal(c.k)>=0;if(cov){st='<span style="color:var(--amb)">Over this month’s share by '+P(s-b)+' (covered by saved balance)</span>';al+='<div class="note">'+c.n+': spent more than this month’s share, but your saved balance covers it.</div>'}else{col='var(--red)';st='<b style="color:var(--red)">Over budget by '+P(s-b)+'</b>';al+='<div class="warn">⚠ Over budget on '+c.n+' by '+P(s-b)+'.</div>'}}
+else st='<span class="ok">'+P(b-s)+' left</span>';
+ch+='<div class="cat"><div class="h"><span><span class="dot" style="background:'+c.c+'"></span>'+c.n+'</span><span>'+P(s)+' / '+P(b)+'</span></div><div class="h"><small class="mu">'+(S.pct[c.k]||0)+'% of income</small><small>'+st+'</small></div><div class="bar"><i style="width:'+(b>0?Math.min(100,s/b*100):(s>0?100:0))+'%;background:'+col+'"></i></div></div>'});
+if(ts>I&&ts>0)al='<div class="warn">⚠ Total spending ('+P(ts)+') is more than this month’s income ('+P(I)+').</div>'+al;
+$('alerts').innerHTML=al;$('cats').innerHTML=ch;$('pie').innerHTML=pie();
+$('funds').innerHTML=C.filter(function(c){return c.f}).map(function(c){var b=bal(c.k),need=bud(c.k)-dep(c.k);return '<div class="stat" style="border-left:4px solid '+c.c+'"><small>'+c.n+'</small><b style="color:'+(b<0?'var(--red)':'inherit')+'">'+P(b)+'</b><small>Set aside this month: '+P(dep(c.k))+' of '+P(bud(c.k))+'</small><div class="row" style="margin:6px 0 0"><button '+(need>0.005?'':'disabled style="opacity:.4"')+' onclick="setAside(\''+c.k+'\')">Set aside '+P(Math.max(0,need))+'</button></div><label class="mu" style="font-size:12px">Starting balance ₱<input type="number" value="'+(S.open[c.k]||'')+'" placeholder="0" min="0" style="width:100%" onchange="setOpen(\''+c.k+'\',this.value)"></label></div>'}).join('');
+var cn=function(k){return C.find(function(c){return c.k==k}).n};
+var il=S.inc.filter(function(x){return x.ym==ym()}).sort(function(a,b){return a.date<b.date?1:-1});
+$('incList').innerHTML=il.length?'<table><tr><th>Date</th><th>Source</th><th>Amount</th><th></th></tr>'+il.map(function(x){return '<tr><td>'+x.date+'</td><td>'+esc(x.src)+'</td><td>'+P(x.amt)+'</td><td><button class="x" onclick="delInc(\''+x.id+'\')">✕</button></td></tr>'}).join('')+'</table>':'<p class="mu">No income logged for this month yet.</p>';
+var el=S.exp.filter(function(x){return x.ym==ym()}).sort(function(a,b){return a.date<b.date?1:-1});
+$('expList').innerHTML=el.length?'<table><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th></th></tr>'+el.map(function(x){return '<tr><td>'+x.date+'</td><td>'+cn(x.cat)+'</td><td>'+esc(x.desc)+'</td><td>'+P(x.amt)+'</td><td><button class="x" onclick="delExp(\''+x.id+'\')">✕</button></td></tr>'}).join('')+'</table>':'<p class="mu">No expenses logged for this month yet.</p>';
+debts(I,rec);recs(I,rec);guide();hist();big();fmgr()}
+function tip(n,c){n=n.toLowerCase();if(c=='tithes')return 'Tithes are a commitment you chose, so no change is needed here.';
+var T=[[/electric|kuryente|meralco|power|aircon/,'Cut the electric bill by unplugging idle appliances, switching to LED bulbs, using a fan or setting the aircon to 25–26°C, running it fewer hours, and doing laundry and ironing in batches.'],[/water|tubig/,'Check for leaks, take shorter showers, and reuse rinse water for cleaning.'],[/rent|upa|dorm/,'Ask your landlord about a lower rate or a longer lease, or look into a cheaper place or sharing the cost.'],[/grocer|food|rice|bigas|market|palengke|ulam|meal|restaurant|dinner|lunch/,'Plan a weekly menu, buy staples like rice in bulk, shop at the palengke or wholesale, and limit eating out.'],[/load|internet|wifi|phone|data|globe|smart|pldt|converge/,'Compare plans, downgrade to what you really use, or share one plan across the household.'],[/gas|gasoline|fuel|transport|fare|commute|grab|angkas|jeep|tricycle/,'Combine trips, carpool, and pick cheaper routes. Cutting even a few rides a week adds up.'],[/tuition|school|baon|allowance/,'Ask about installment plans or discounts, and pack baon from home when you can.'],[/credit|loan|card|debt|payment|utang/,'Keep paying on time. When you negotiate, ask for a lower rate or waived penalties.'],[/insurance|premium/,'Review your coverage once a year to be sure you are not paying for more than you need.']];
+for(var i=0;i<T.length;i++)if(T[i][0].test(n))return T[i][1];
+var F={needs:'Compare prices, look for a cheaper option, or set a firm limit for this item next month.',fun:'Set a weekly fun allowance and look for free or low-cost activities.',medical:'Ask your doctor about generic medicines and compare pharmacy prices.',emergency:'Use the emergency fund only for true emergencies.',debt:'Keep paying on time. When you negotiate, ask for a lower rate or waived penalties.'};return F[c]||'Compare prices or set a limit for this item.'}
+function big(){var I=income(),m={},cn=function(k){return C.find(function(c){return c.k==k}).n};
+S.exp.filter(function(x){return x.ym==ym()}).forEach(function(x){var l=x.desc||('No note ('+cn(x.cat)+')'),k=x.cat+'|'+l.toLowerCase();(m[k]=m[k]||{l:l,c:x.cat,v:0}).v+=x.amt});
+var a=Object.keys(m).map(function(k){return m[k]}).sort(function(p,q){return q.v-p.v});
+if(!a.length){$('big').innerHTML='<p class="mu">Log some expenses to see which items take the biggest share of your income.</p>';return}
+var h='<p style="margin:0 0 10px">Biggest chunk overall: <b>'+esc(a[0].l)+'</b> ('+P(a[0].v)+(I>0?', '+(a[0].v/I*100).toFixed(1)+'% of your income':'')+').</p><table><tr><th>Item</th><th>Category</th><th>Amount</th><th>% of income</th></tr>'+a.slice(0,5).map(function(x){return '<tr><td>'+esc(x.l)+'</td><td>'+cn(x.c)+'</td><td>'+P(x.v)+'</td><td>'+(I>0?(x.v/I*100).toFixed(1)+'%':'—')+'</td></tr>'}).join('')+'</table>';
+h+='<h2 style="margin:14px 0 6px">Biggest item in each category</h2>';
+C.forEach(function(c){var t=a.filter(function(x){return x.c==c.k})[0];if(!t)return;var tot=spent(c.k);h+='<div class="cat"><div class="h"><span><span class="dot" style="background:'+c.c+'"></span><b>'+c.n+':</b> '+esc(t.l)+'</span><span>'+P(t.v)+' ('+(tot>0?(t.v/tot*100).toFixed(0):0)+'% of '+c.n+')</span></div><small class="mu">💡 '+tip(t.l,c.k)+'</small></div>'});
+$('big').innerHTML=h}
+function wipe(){var b=$('wipe');if(b.dataset.s!='1'){b.dataset.s='1';b.textContent='Tap again to permanently delete';setTimeout(function(){b.dataset.s='';b.textContent='Delete all my data'},5000);return}
+try{localStorage.removeItem('budget-tracker-v1')}catch(e){}
+S={pct:{needs:60,tithes:10,insurance:5,emergency:5,fun:5,medical:5,debt:10},inc:[],exp:[],dep:[],open:{},debts:[],dm:'',hideW:1};C=JSON.parse(JSON.stringify(DC));$('dmonthly').value='';$('bk').value='';b.dataset.s='';b.textContent='Delete all my data';$('wipemsg').textContent='All data on this device has been deleted.';render()}
+var PAL=['#ec4899','#14b8a6','#8b5cf6','#f97316','#84cc16','#06b6d4','#e11d48','#facc15'],pend='';
+function fillSel(){var e=$('ecat'),h=$('hf'),ev=e.value,hv=h.value,o=function(l){return l.map(function(c){return '<option value="'+c.k+'">'+esc(c.n)+'</option>'}).join('')};e.innerHTML=o(C);h.innerHTML=o(C.filter(function(c){return c.f}));if(C.some(function(c){return c.k==ev}))e.value=ev;if(C.some(function(c){return c.k==hv&&c.f}))h.value=hv}
+function fmgr(){$('fmgr').innerHTML=C.filter(function(c){return c.f}).map(function(c){return '<div class="row" style="align-items:center;flex-wrap:nowrap;margin-bottom:6px"><span class="dot" style="background:'+c.c+';flex:0 0 10px"></span><input value="'+esc(c.n)+'" onchange="renFund(\''+c.k+'\',this.value)" style="flex:1 1 auto">'+(c.k=='debt'?'<span class="mu" style="flex:0 0 auto;font-size:12px">needed for debt planner</span>':'<button class="x" style="flex:0 0 auto" onclick="delFund(\''+c.k+'\')">'+(pend==c.k?'Tap again to delete':'✕ Remove')+'</button>')+'</div>'}).join('')}
+function renFund(k,v){v=T(v);var c=C.find(function(x){return x.k==k});if(c&&v)c.n=v;save();render()}
+function addFund(){var n=T($('fname').value);if(!n)return;var k='f'+uid();C.push({k:k,n:n,f:1,c:PAL[C.length%PAL.length]});S.pct[k]=parseFloat($('fpct').value)||0;$('fname').value='';$('fpct').value='';save();render()}
+function delFund(k){if(k=='debt')return;if(pend!=k){pend=k;render();setTimeout(function(){if(pend==k){pend='';render()}},5000);return}pend='';C=C.filter(function(x){return x.k!=k});delete S.pct[k];delete S.open[k];S.exp=S.exp.filter(function(x){return x.cat!=k});S.dep=S.dep.filter(function(x){return x.cat!=k});save();render()}
+function hist(){var k=$('hf').value,ms={};S.dep.concat(S.exp).forEach(function(x){if(x.cat==k)ms[x.ym]=1});ms[ym()]=1;var l=Object.keys(ms).sort(),run=S.open[k]||0;$('hist').innerHTML='<table><tr><th>Month</th><th>Set aside</th><th>Used / withdrawn</th><th>Total after month</th></tr>'+l.map(function(m){var a=S.dep.filter(function(x){return x.cat==k&&x.ym==m}).reduce(function(s,x){return s+x.amt},0),u=S.exp.filter(function(x){return x.cat==k&&x.ym==m}).reduce(function(s,x){return s+x.amt},0);run+=a-u;return '<tr><td>'+m+'</td><td>'+P(a)+'</td><td>'+P(u)+'</td><td><b>'+P(run)+'</b></td></tr>'}).join('')+'</table>'}
+function debts(I,rec){var ds=S.debts.slice().sort(function(a,b){return (a.due||'9999')<(b.due||'9999')?-1:1}),rem=ds.reduce(function(a,d){return a+d.total-d.paid},0),mo=parseFloat(S.dm)>0?parseFloat(S.dm):bud('debt');
+var h='';if(!ds.length){$('debtSum').innerHTML='';$('debts').innerHTML='<p class="mu">No debts added yet.</p>';return}
+if(rem<=0)h='<div class="note ok">🎉 All debts are fully paid!</div>';
+else if(!(mo>0))h='<div class="note">Add income (or type a monthly amount above) so I can compute your payoff date.</div>';
+else{var n=Math.ceil(rem/mo);h='<div class="stats" style="margin-bottom:10px"><div class="stat"><small>Total remaining</small><b>'+P(rem)+'</b></div><div class="stat"><small>Monthly toward debt</small><b>'+P(mo)+'</b></div><div class="stat"><small>Debt-free by</small><b>'+fmtD(addMonths(today,n))+'</b><small>about '+n+' month'+(n>1?'s':'')+'</small></div></div>'}
+$('debtSum').innerHTML=h;var cum=0;
+$('debts').innerHTML='<table><tr><th>Debt</th><th>Total</th><th>Paid</th><th>Left</th><th>Due date</th><th>Projected payoff</th><th>Record payment</th><th></th></tr>'+ds.map(function(d){var left=d.total-d.paid;cum+=left;var pr='—',flag='';
+if(left<=0)pr='<span class="ok">Paid ✓</span>';else if(mo>0){var pd=addMonths(today,Math.ceil(cum/mo));pr=fmtD(pd);if(d.due&&pd>new Date(d.due+'T23:59:59'))flag=' <b style="color:var(--red)" title="Projected after due date">⚠ after due date</b>'}
+return '<tr><td>'+esc(d.name)+'</td><td>'+P(d.total)+'</td><td>'+P(d.paid)+'</td><td>'+P(left)+'</td><td>'+(d.due||'—')+'</td><td>'+pr+flag+'</td><td>'+(left>0?'<input id="pay'+d.id+'" type="number" min="0" placeholder="₱" style="width:90px"> <button onclick="payDebt(\''+d.id+'\')">Pay</button>':'')+'</td><td><button class="x" onclick="delDebt(\''+d.id+'\')">✕</button></td></tr>'}).join('')+'</table>'}
+function recs(I,r){r=[];
+if(!(I>0)){r.push('Add the income you’ve received this month (husband’s weekly pay and your 15th and 30th) to see your budget.')}
+else{r.push('Tithes: set aside '+P(I*(S.pct.tithes||0)/100)+' this month. Easiest is to take '+(S.pct.tithes||0)+'% from each paycheck as soon as it arrives.');
+var nl=bud('needs')-spent('needs'),dl=new Date(today.getFullYear(),today.getMonth()+1,0).getDate()-today.getDate()+1;
+if(ym()==iso(today).slice(0,7)&&nl>0)r.push('Needs: about '+P(nl/dl)+' per day (or '+P(nl/dl*7)+' per week) keeps you within budget until month-end.');
+else if(nl<0)r.push('Needs are over by '+P(-nl)+'. Pause Fun spending and review recurring bills for savings.');
+C.filter(function(c){return c.f}).forEach(function(c){var n=bud(c.k)-dep(c.k);if(n>0.005)r.push('Move '+P(n)+' into '+c.n+' so this month’s share is actually saved.')});
+var fb=bud('fun')-spent('fun');if(fb>0)r.push('Fun: you can still enjoy '+P(fb)+' guilt-free this month.');
+if(S.debts.length)r.push('Debt: keep paying '+P(parseFloat(S.dm)>0?S.dm:bud('debt'))+' monthly; any extra from unspent Fun or Needs speeds up your debt-free date.');
+var ex=I-C.reduce(function(a,c){return a+spent(c.k)},0)-C.reduce(function(a,c){return a+(c.f?dep(c.k):0)},0);
+if(ex>0.005&&C.some(function(c){return !c.f}))r.push('Tip: income not yet spent or set aside is '+P(ex)+'. Assign it to a fund so it doesn’t slip away.')}
+$('recs').innerHTML=r.map(function(x){return '<li>'+x+'</li>'}).join('')}
+function guide(){var v=parseFloat($('calc').value)||0;$('guide').innerHTML=v>0?'<table>'+C.map(function(c){return '<tr><td><span class="dot" style="background:'+c.c+'"></span>'+c.n+' ('+(S.pct[c.k]||0)+'%)</td><td><b>'+P(v*(S.pct[c.k]||0)/100)+'</b></td></tr>'}).join('')+'</table>':'<p class="mu">Enter an amount to see how to split it.</p>'}
+var FB='';
+if(FB){$('fb').href=FB;$('fb').style.display='block'}
+if(S.hideW)$('welcome').style.display='none';
+function hideW(){S.hideW=1;save();$('welcome').style.display='none'}
+function backup(){var t=JSON.stringify(S),b=$('bk');b.value=t;b.select();try{navigator.clipboard.writeText(t).catch(function(){})}catch(e){}try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='budget-backup-'+iso(today)+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}$('bkmsg').textContent='Backup ready. Copy the code in the box and keep it somewhere safe.'}
+function restore(){try{var o=JSON.parse($('bk').value);if(!o||!Array.isArray(o.inc)||!Array.isArray(o.exp))throw 0;
+var A=function(x){return Array.isArray(x)?x:[]},I=/^[A-Za-z0-9_]{1,40}$/,D=/^\d{4}-\d{2}(-\d{2})?$/,id=function(v){return I.test(v)?String(v):'x'+uid()},dt=function(v){return D.test(v)?String(v):iso(today)},n=function(v){v=parseFloat(v);return isFinite(v)?v:0},L=function(v){return String(v==null?'':v).slice(0,100)};
+var cs=A(o.cats).map(function(c){return {k:id(c.k),n:T(c.n)||'Fund',f:c.f?1:0,c:/^#[0-9a-f]{6}$/i.test(c.c)?c.c:'#64748b'}});if(!cs.length)cs=JSON.parse(JSON.stringify(DC));
+var P0={},O={},k;for(k in (o.pct||{}))if(I.test(k))P0[k]=n(o.pct[k]);for(k in (o.open||{}))if(I.test(k))O[k]=n(o.open[k]);
+S={ver:o.ver==2?2:0,hideW:1,cats:cs,pct:P0,open:O,dm:(o.dm===''||o.dm==null)?'':String(n(o.dm)),
+inc:A(o.inc).map(function(x){var d=dt(x.date);return {id:id(x.id),ym:d.slice(0,7),date:d,src:L(x.src),amt:n(x.amt)}}),
+exp:A(o.exp).map(function(x){var d=dt(x.date),r={id:id(x.id),ym:d.slice(0,7),date:d,cat:id(x.cat),desc:L(x.desc),amt:n(x.amt)};if(x.debtId)r.debtId=id(x.debtId);return r}),
+dep:A(o.dep).map(function(x){var d=dt(x.ym+'-01');return {id:id(x.id),ym:d.slice(0,7),cat:id(x.cat),amt:n(x.amt)}}),
+debts:A(o.debts).map(function(x){return {id:id(x.id),name:L(x.name),total:n(x.total),paid:n(x.paid),due:D.test(x.due)?x.due:''}})};
+C=S.cats;mig();$('dmonthly').value=S.dm;save();render();$('bkmsg').textContent='Restored.'}catch(e){$('bkmsg').textContent='That doesn\u2019t look like a valid backup code. Paste the full code and try again.'}}
+render();
+</script></body></html>
